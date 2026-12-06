@@ -1,4 +1,4 @@
-PYTHON ?= python
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
 .PHONY: install test run seed docker-up docker-down clean
 
@@ -6,10 +6,10 @@ install:
 	$(PYTHON) -m pip install -r requirements-dev.txt
 
 test:
-	MOCK_LLM=true $(PYTHON) -m pytest -q
+	MOCK_LLM=true OTEL_ENABLED=false $(PYTHON) -m pytest -q
 
 run:
-	uvicorn sfdc_triage.app:app --host 0.0.0.0 --port 8000 --reload
+	$(PYTHON) -m uvicorn sfdc_triage.app:app --host 0.0.0.0 --port 8000 --reload
 
 seed:
 	$(PYTHON) scripts/seed_cases.py

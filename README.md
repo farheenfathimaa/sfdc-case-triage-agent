@@ -105,7 +105,9 @@ MOCK_LLM=true
 Run the tests (they use fakes and make no external calls):
 
 ```bash
-MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
+make test
+# Equivalent:
+# MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
 ```
 
 Start the API:
@@ -123,6 +125,13 @@ curl -s http://localhost:8000/health
 ```
 
 `MOCK_LLM=true` replaces only the LLM. Triage requests still need real Salesforce credentials because the app reads the Case from your org. The mock mode is primarily for tests, CI, and the deterministic demo path.
+
+### Common startup errors
+
+- `env file .../.env not found`: run `cp .env.example .env` before `docker compose up`.
+- `python: not found`: use `python3.11` (or activate the virtual environment). The Makefile defaults to `python3`; inside an activated venv that is the venv interpreter.
+- `ModuleNotFoundError: No module named 'sfdc_triage'`: the virtual environment is not active, or the package was not installed. Run `source .venv/bin/activate` and `pip install -r requirements-dev.txt`, then start the app from that shell.
+- `make test` does not need Salesforce or LLM keys. It uses fakes and `MOCK_LLM`.
 
 ## Salesforce setup
 
@@ -369,15 +378,17 @@ The samples span login/access, billing, how-to, feature request, API errors, loc
 Run the suite:
 
 ```bash
-MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
+make test
 ```
 
 Verified result in this environment:
 
 ```text
+$ make test
+MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
 ........................................................................ [ 93%]
 .....                                                                    [100%]
-77 passed in 3.78s
+77 passed in 1.58s
 ```
 
 The tests use a fake Salesforce client, scripted LLM responses, and mocked HTTP transports. They do not call Salesforce, Groq, Gemini, or Jaeger. Covered areas include:
