@@ -131,6 +131,8 @@ curl -s http://localhost:8000/health
 - `env file .../.env not found`: run `cp .env.example .env` before `docker compose up`.
 - `python: not found`: use `python3.11` (or activate the virtual environment). The Makefile defaults to `python3`; inside an activated venv that is the venv interpreter.
 - `ModuleNotFoundError: No module named 'sfdc_triage'`: the virtual environment is not active, or the package was not installed. Run `source .venv/bin/activate` and `pip install -r requirements-dev.txt`, then start the app from that shell.
+- `invalid_grant: request not supported on this domain`: the client credentials flow is using `https://login.salesforce.com` or `https://test.salesforce.com`. Set `SF_LOGIN_URL` to your org's My Domain URL, such as `https://yourdomain.my.salesforce.com`.
+- `model_not_found` from Groq or another provider: the model in `LLM_MODEL` is unavailable to your key. List models with the provider API and update `LLM_MODEL`.
 - `make test` does not need Salesforce or LLM keys. It uses fakes and `MOCK_LLM`.
 
 ## Salesforce setup
@@ -144,11 +146,13 @@ You need a Salesforce Developer Edition org and an OAuth integration. The app su
 - Create an External Client App (or the equivalent OAuth integration in your org).
 - Enable the client credentials flow and configure its run-as user.
 - Record the consumer key as `SF_CLIENT_ID` and the consumer secret as `SF_CLIENT_SECRET`.
+- Set `SF_LOGIN_URL` to your org's **My Domain URL**, for example `https://yourdomain.my.salesforce.com`. Salesforce rejects client credentials on `https://login.salesforce.com` and `https://test.salesforce.com` with `invalid_grant: request not supported on this domain`.
 - The integration user must be allowed to access Cases, Accounts, and Tasks through the permission set and sharing model.
 
 **JWT bearer** (`SF_AUTH_FLOW=jwt`)
 
 - Create a Connected App with digital certificates enabled.
+- Set `SF_LOGIN_URL` to `https://login.salesforce.com` (or `https://test.salesforce.com` for a sandbox).
 - Upload the public certificate and note the consumer key.
 - Set `SF_CLIENT_ID` to the consumer key.
 - Set `SF_JWT_SUBJECT` to the integration user's username.
@@ -191,7 +195,7 @@ Copy `.env.example` to `.env`. Everything is environment-driven; `.env` is git-i
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `SF_LOGIN_URL` | `https://login.salesforce.com` | Use your org's login URL. |
+| `SF_LOGIN_URL` | `https://login.salesforce.com` | For client credentials, use your org's My Domain URL. JWT can use the generic login URL. |
 | `SF_API_VERSION` | `v62.0` | REST API version in request paths. |
 | `SF_AUTH_FLOW` | `client_credentials` | `client_credentials` or `jwt`. |
 | `SF_CLIENT_ID` | empty | OAuth consumer key. |
@@ -211,7 +215,7 @@ Copy `.env.example` to `.env`. Everything is environment-driven; `.env` is git-i
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `MOCK_LLM` | `true` in `.env.example` | `true` uses the deterministic mock; no key needed. |
-| `LLM_MODEL` | `groq/llama-3.3-70b-versatile` | Any LiteLLM model string. |
+| `LLM_MODEL` | `groq/openai/gpt-oss-20b` | Any LiteLLM model string. Groq model names change; list available models with the Groq models API. |
 | `LLM_TEMPERATURE` | `0` | Sampling temperature. |
 | `LLM_MAX_TOKENS` | `1024` | Maximum completion tokens. |
 | `LLM_TIMEOUT_SECONDS` | `60` | LLM request timeout. |
@@ -219,7 +223,7 @@ Copy `.env.example` to `.env`. Everything is environment-driven; `.env` is git-i
 | `GROQ_API_KEY` | empty | Read directly by LiteLLM for Groq. |
 | `GEMINI_API_KEY` | empty | Read directly by LiteLLM for Gemini. |
 
-For a live Gemini example, set `MOCK_LLM=false`, `LLM_MODEL=gemini/gemini-2.0-flash`, and `GEMINI_API_KEY=...`.
+For Gemini, set `MOCK_LLM=false`, `LLM_MODEL=gemini/<current-model-name>`, and `GEMINI_API_KEY=...`. Provider model names change, so check the provider's current model list before setting `LLM_MODEL`.
 
 ### Webhook, storage, polling, and observability
 
@@ -388,7 +392,7 @@ $ make test
 MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
 ........................................................................ [ 93%]
 .....                                                                    [100%]
-77 passed in 1.58s
+77 passed in 1.28s
 ```
 
 The tests use a fake Salesforce client, scripted LLM responses, and mocked HTTP transports. They do not call Salesforce, Groq, Gemini, or Jaeger. Covered areas include:

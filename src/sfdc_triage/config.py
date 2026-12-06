@@ -40,7 +40,7 @@ class Settings(BaseSettings):
 
     # --- LLM --------------------------------------------------------------
     mock_llm: bool = False
-    llm_model: str = "groq/llama-3.3-70b-versatile"
+    llm_model: str = "groq/openai/gpt-oss-20b"
     llm_temperature: float = Field(default=0.0, ge=0, le=2)
     llm_max_tokens: int = Field(default=1024, ge=64, le=8192)
     llm_timeout_seconds: float = Field(default=60.0, gt=0)
