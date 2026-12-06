@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+ENV/
+
+# Tests / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.cache/
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Local data / SQLite
+data/
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
+
+# Logs
+*.log
+
+# Docker / IDE / OS
+docker-compose.override.yml
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

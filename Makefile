@@ -1,0 +1,25 @@
+PYTHON ?= python
+
+.PHONY: install test run seed docker-up docker-down clean
+
+install:
+	$(PYTHON) -m pip install -r requirements-dev.txt
+
+test:
+	MOCK_LLM=true $(PYTHON) -m pytest -q
+
+run:
+	uvicorn sfdc_triage.app:app --host 0.0.0.0 --port 8000 --reload
+
+seed:
+	$(PYTHON) scripts/seed_cases.py
+
+docker-up:
+	docker compose up --build
+
+docker-down:
+	docker compose down -v
+
+clean:
+	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+	rm -rf .pytest_cache .coverage htmlcov data/approvals.sqlite3
