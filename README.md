@@ -403,7 +403,7 @@ $ make test
 MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
 ........................................................................ [ 93%]
 .....                                                                    [100%]
-77 passed in 1.28s
+80 passed in 1.67s
 ```
 
 The tests use a fake Salesforce client, scripted LLM responses, and mocked HTTP transports. They do not call Salesforce, Groq, Gemini, or Jaeger. Covered areas include:

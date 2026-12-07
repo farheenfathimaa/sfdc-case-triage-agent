@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     otel_exporter_endpoint: str = "http://localhost:4318/v1/traces"
     otel_service_name: str = "sfdc-case-triage-agent"
     log_level: str = "INFO"
+
+    @field_validator("sf_login_url")
+    @classmethod
+    def _normalize_login_url(cls, value: str) -> str:
+        """Accept a bare My Domain host and always produce a full URL.
+
+        A missing scheme causes httpx to raise ``UnsupportedProtocol``, which
+        hides the real configuration mistake. Normalize it instead.
+        """
+        cleaned = value.strip().rstrip("/")
+        if cleaned and "://" not in cleaned:
+            cleaned = f"https://{cleaned}"
+        return cleaned
 
 
 @lru_cache
