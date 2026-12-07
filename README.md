@@ -126,12 +126,23 @@ curl -s http://localhost:8000/health
 
 `MOCK_LLM=true` replaces only the LLM. Triage requests still need real Salesforce credentials because the app reads the Case from your org. The mock mode is primarily for tests, CI, and the deterministic demo path.
 
+Before starting the app with live Salesforce credentials, check OAuth and read-only SOQL access:
+
+```bash
+make check-salesforce
+# Equivalent:
+# .venv/bin/python scripts/check_salesforce.py
+```
+
+The script only runs a `LIMIT 1` query and never writes to Salesforce.
+
 ### Common startup errors
 
 - `env file .../.env not found`: run `cp .env.example .env` before `docker compose up`.
 - `python: not found`: use `python3.11` (or activate the virtual environment). The Makefile defaults to `python3`; inside an activated venv that is the venv interpreter.
 - `ModuleNotFoundError: No module named 'sfdc_triage'`: the virtual environment is not active, or the package was not installed. Run `source .venv/bin/activate` and `pip install -r requirements-dev.txt`, then start the app from that shell.
 - `invalid_grant: request not supported on this domain`: the client credentials flow is using `https://login.salesforce.com` or `https://test.salesforce.com`. Set `SF_LOGIN_URL` to your org's My Domain URL, such as `https://yourdomain.my.salesforce.com`.
+- `invalid_grant: no client credentials user enabled`: the External Client App does not have a Run As user, or client credentials is not enabled in both the app Settings and Policies. Set a Run As integration user in the Policies tab, enable client credentials in both places, and assign the `Case_Triage_Agent` permission set to that user.
 - `model_not_found` from Groq or another provider: the model in `LLM_MODEL` is unavailable to your key. List models with the provider API and update `LLM_MODEL`.
 - `make test` does not need Salesforce or LLM keys. It uses fakes and `MOCK_LLM`.
 
@@ -427,6 +438,7 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 ├── salesforce/
 │   └── Case_Triage_Agent.permissionset-meta.xml
 ├── scripts/
+│   ├── check_salesforce.py
 │   └── seed_cases.py
 ├── src/sfdc_triage/
 │   ├── agent.py          # bounded tool loop and structured result

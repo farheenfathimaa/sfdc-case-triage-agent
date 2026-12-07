@@ -1,6 +1,6 @@
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
-.PHONY: install test run seed docker-up docker-down clean
+.PHONY: install test run check-salesforce seed docker-up docker-down clean
 
 install:
 	$(PYTHON) -m pip install -r requirements-dev.txt
@@ -10,6 +10,9 @@ test:
 
 run:
 	$(PYTHON) -m uvicorn sfdc_triage.app:app --host 0.0.0.0 --port 8000 --reload
+
+check-salesforce:
+	$(PYTHON) scripts/check_salesforce.py
 
 seed:
 	$(PYTHON) scripts/seed_cases.py
