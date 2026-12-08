@@ -421,7 +421,7 @@ Client-credentials OAuth, read-only SOQL, the seed script, live Groq tool callin
 | JWT bearer flow | **Not exercised live** | Covered only by unit tests |
 | SOQL polling trigger | **Not exercised live** | Disabled by default |
 | OTLP/Jaeger trace export | **Not exercised live** | Console tracing used during local runs |
-| Docker compose runtime with live credentials | **Not re-run** | Image build and `/health` were validated earlier |
+| Docker image with live credentials | Validated | Rebuilt image ran with `.env`; `/health` returned `mock_llm:false` and a signed webhook triaged a Case (202, pending). Full compose + Jaeger not exercised. |
 
 ### Sample outputs
 
@@ -609,7 +609,7 @@ Live client-credentials OAuth, SOQL reads, the seed script, Groq tool calling, t
 - **JWT bearer flow was not exercised live.** It is covered by unit tests only.
 - **SOQL polling was not exercised live.** It is disabled by default and only unit-tested.
 - **No live Jaeger/OTLP test.** Tracing is covered by tests that inspect span data; local runs used the console exporter.
-- **Docker compose was not re-run with live credentials.** The image build and container `/health` were validated earlier.
+- **The full docker compose stack was not re-run with live credentials.** The rebuilt image was run directly with the live env: `/health` and a signed webhook triage both worked, but the compose network and Jaeger/OTLP path were not exercised.
 - **Gemini was not exercised live.** Groq tool calling was.
 - **CDC/Pub-Sub is not implemented.** Polling is the only built-in new-case trigger.
 - **The mock LLM is not a classifier.** It is a deterministic test double.
