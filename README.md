@@ -179,6 +179,7 @@ The metadata file is [`salesforce/Case_Triage_Agent.permissionset-meta.xml`](sal
 
 It grants:
 
+- The **API Enabled** system permission, which the integration user needs to call the Salesforce REST API.
 - Read-only access to Accounts.
 - Read access to Cases, with field-level edit permission for `Case.Priority` only.
 - Read access to the Case fields listed in the metadata; the SOQL query also selects standard fields such as `CaseNumber`, `Origin`, `IsClosed`, `CreatedDate`, and `LastModifiedDate`, so verify field-level access in your org.

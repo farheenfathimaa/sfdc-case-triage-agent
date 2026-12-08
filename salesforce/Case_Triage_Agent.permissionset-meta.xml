@@ -4,6 +4,9 @@
     <hasActivationRequired>false</hasActivationRequired>
     <label>Case Triage Agent</label>
 
+    <!-- Required for the integration user to call the REST/SOQL API at all. -->
+    <userPermissionsApiEnabled>true</userPermissionsApiEnabled>
+
     <objectPermissions>
         <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>
