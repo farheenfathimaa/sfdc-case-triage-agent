@@ -22,3 +22,4 @@ approved write (`approve-response.json`).
 | `webhook-response.json` | `POST /webhook` 202 response |
 | `pending-approval.json` | One item from `GET /approvals?status=pending` |
 | `approve-response.json` | `POST /approve/{id}` response |
+| `jaeger-trace-summary.txt` | Span summary of a real OTLP trace exported to Jaeger |

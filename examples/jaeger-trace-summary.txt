@@ -1,0 +1,25 @@
+Jaeger trace summary
+====================
+
+Source: Jaeger started with `docker compose up -d jaeger`; an app container with
+OTEL_ENABLED=true and OTEL_EXPORTER_ENDPOINT=http://jaeger:4318/v1/traces
+processed one signed webhook for a seeded Case.
+
+Trace ID: c61243af78d9cdaee956742b0db60094
+Span count: 10
+
+Spans in start order:
+
+- POST /webhook                     (12637.9 ms)
+- fastapi.dependencies                 (0.1 ms)
+- fastapi.endpoint                 (12635.4 ms)
+- webhook.triage                   (12634.9 ms)
+- triage.agent_run                  (11162.2 ms)
+- agent.step                        (8217.3 ms)
+- agent.tool.search_cases           (1613.6 ms)
+- agent.step                         (716.9 ms)
+- agent.finalize                     (612.9 ms)
+- fastapi.serialization                (0.0 ms)
+
+Open http://localhost:16686, choose service `sfdc-case-triage-agent`, and click
+Find Traces to inspect the same trace in the UI.

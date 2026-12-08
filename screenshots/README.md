@@ -14,7 +14,7 @@ in [`docs/VALIDATION.md`](../docs/VALIDATION.md#5-screenshots).
 | `webhook-approve.png` | Signed webhook response and the approval response | Missing |
 | `salesforce-case-priority.png` | The Case after approval, showing the new Priority | Missing |
 | `salesforce-task-draft.png` | The created Task with the reply draft as its Description | Missing |
-| `jaeger-trace.png` | A triage/approval trace in Jaeger | Missing; start `docker compose up -d jaeger` first |
+| `jaeger-trace.png` | A triage/approval trace in Jaeger | Present (captured from a real OTLP trace) |
 
 ## Before publishing
 

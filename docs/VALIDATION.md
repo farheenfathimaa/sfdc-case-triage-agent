@@ -22,7 +22,7 @@ project.
 | Permission set not deployed; Run As is System Administrator | [Section 1](#1-deploy-the-least-privilege-permission-set) |
 | JWT bearer flow not exercised live | [Section 2](#2-validate-the-jwt-bearer-flow) |
 | SOQL polling not exercised live | [Section 3](#3-validate-soql-polling) |
-| Compose + Jaeger/OTLP not exercised live | [Section 4](#4-validate-compose--jaegerotlp) |
+| Compose + Jaeger/OTLP not exercised live | OTLP verified; [Section 4](#4-validate-compose--jaegerotlp) reproduces it and captures the UI screenshot |
 | Four screenshots missing; one existing screenshot is wrong | [Section 5](#5-screenshots) |
 
 ## 1. Deploy the least-privilege permission set
@@ -218,7 +218,12 @@ curl -s 'http://localhost:8000/approvals?status=pending' | .venv/bin/python -m j
 
 ## 4. Validate compose + Jaeger/OTLP
 
-`http://localhost:16686` returns `ERR_CONNECTION_REFUSED` because the Jaeger
+> **Already verified on 2026-12-08.** Jaeger was started with compose and an
+> OTLP-enabled app container exported a 10-span triage trace. The trace summary
+> is in [`examples/jaeger-trace-summary.txt`](../examples/jaeger-trace-summary.txt).
+> Use this section to reproduce it and capture the UI screenshot.
+
+`http://localhost:16686` returns `ERR_CONNECTION_REFUSED` when the Jaeger
 container is stopped. Start it first.
 
 ### 4a. Start Jaeger
@@ -230,7 +235,6 @@ curl -s http://localhost:16686/api/services
 ```
 
 The last command should return JSON such as `{"data":[...]}`. If not:
-
 ```bash
 docker compose logs jaeger
 docker ps -a --filter name=jaeger

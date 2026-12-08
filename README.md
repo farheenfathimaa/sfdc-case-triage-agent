@@ -341,6 +341,10 @@ Polling only sees Cases the integration user is allowed to read. For near-real-t
 
 The included compose stack starts Jaeger and sends traces to it. Jaeger UI: `http://localhost:16686`.
 
+A real OTLP trace captured from this project, showing the webhook, agent loop, tool call, and finalize spans:
+
+![Jaeger trace for a webhook triage](screenshots/jaeger-trace.png)
+
 ## Docker
 
 ```bash
@@ -419,8 +423,8 @@ Client-credentials OAuth, read-only SOQL, the seed script, live Groq tool callin
 | Permission set metadata | **Not deployed live** | Live run used a System Administrator Run As user |
 | JWT bearer flow | **Not exercised live** | Covered only by unit tests |
 | SOQL polling trigger | **Not exercised live** | Disabled by default |
-| OTLP/Jaeger trace export | **Not exercised live** | Console tracing used during local runs |
-| Docker image with live credentials | Validated | Rebuilt image ran with `.env`; `/health` returned `mock_llm:false` and a signed webhook triaged a Case (202, pending). Full compose + Jaeger not exercised. |
+| OTLP/Jaeger trace export | Validated live | Jaeger from compose received an OTLP trace with 10 spans from a signed-webhook triage; see `examples/jaeger-trace-summary.txt` |
+| Docker image with live credentials | Validated | Rebuilt image ran with `.env`; `/health` returned `mock_llm:false`, a signed webhook triaged a Case (202, pending), and an OTLP-enabled container exported a trace to Jaeger. The compose `app` service itself was not started because local port 8000 was in use. |
 
 ### Sample outputs
 
@@ -546,6 +550,7 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 │   ├── README.md
 │   ├── approve-response.json
 │   ├── check-salesforce.txt
+│   ├── jaeger-trace-summary.txt
 │   ├── pending-approval.json
 │   └── webhook-response.json
 ├── pyproject.toml
@@ -611,8 +616,7 @@ Live client-credentials OAuth, SOQL reads, the seed script, Groq tool calling, t
 - **Permission set metadata was not deployed to the live org.** The live run used a System Administrator Run As user, so least-privilege behavior is designed but not proven in this org. Deploy and assign `Case_Triage_Agent.permissionset-meta.xml` before claiming least privilege.
 - **JWT bearer flow was not exercised live.** It is covered by unit tests only.
 - **SOQL polling was not exercised live.** It is disabled by default and only unit-tested.
-- **No live Jaeger/OTLP test.** Tracing is covered by tests that inspect span data; local runs used the console exporter.
-- **The full docker compose stack was not re-run with live credentials.** The rebuilt image was run directly with the live env: `/health` and a signed webhook triage both worked, but the compose network and Jaeger/OTLP path were not exercised.
+- **The full docker compose stack was not started as one unit with live credentials.** Jaeger was started via compose, and an app container on the compose network exported a 10-span OTLP trace, but the compose `app` service was not started because local port 8000 was occupied.
 - **CDC/Pub-Sub is not implemented.** Polling is the only built-in new-case trigger.
 - **The mock LLM is not a classifier.** It is a deterministic test double.
 - **`search_cases` cannot search `Description`.** Salesforce rejects SOQL filters on long text areas, so search covers subject, case number, and id only.
