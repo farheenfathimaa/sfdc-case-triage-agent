@@ -43,8 +43,17 @@ ls -l dist/Case_Triage_Agent.zip
 
 1. Open <https://workbench.developerforce.com> and log in to the target org.
 2. Select **Migration → Deploy**.
-3. Choose `dist/Case_Triage_Agent.zip` and deploy.
-4. Confirm the result shows `Case Triage Agent` and no component failures.
+3. Choose `dist/Case_Triage_Agent.zip`.
+4. Set **Test Level** to `NoTestRun` for a Developer/trial org.
+5. Click **Deploy** and confirm the result shows `Case Triage Agent` with no
+   component failures.
+
+**Production orgs reject `NoTestRun`.** Salesforce requires a test level for
+production deployments. Choose `RunLocalTests` (it runs every local Apex test
+and can fail on an unrelated failing test), or skip the zip and create the
+permission set manually — the exact permissions are listed in
+[Section 1c](#1c-create-a-restricted-integration-user). Manual creation is the
+fastest reliable path for a permission set on a production org.
 
 **Option B — Salesforce CLI:**
 
@@ -84,18 +93,27 @@ Do **not** reuse the System Administrator you used for the first live run.
 4. Setup → **Permission Sets → Case Triage Agent → Manage Assignments → Add
    Assignment** and assign the integration user.
 
-If you prefer to create the permission set by hand instead of deploying the
-zip, it must contain:
+#### Create the permission set manually
 
-- System permission: **API Enabled**.
-- Account: Read only.
-- Case: Read + Edit (no Create, no Delete).
-- Task: Read + Create + Edit (no Delete).
-- `Case.Priority`: Read + Edit.
-- `Case.Subject`, `Case.Description`, `Case.Status`, `Case.AccountId`: Read.
-- `Task.Subject`, `Task.Description`, `Task.WhatId`, `Task.Status`,
-  `Task.Priority`: Read + Edit.
-- `Task.OwnerId`: Read.
+If deployment tests are not worth the wait, create it in Setup:
+
+1. Setup → **Permission Sets → New**.
+2. Label `Case Triage Agent`; API Name `Case_Triage_Agent`; Save.
+3. **System → System Permissions → Edit** → enable **API Enabled** → Save.
+4. **Apps → Object Settings** → select each object, click **Edit**, then set:
+   - **Account:** Read only.
+   - **Case:** Read + Edit (no Create, no Delete).
+   - **Task:** Read + Create + Edit (no Delete).
+5. Still under Object Settings → **Case** → field permissions:
+   - `Case.Priority`: Read + Edit.
+   - `Case.Subject`, `Case.Description`, `Case.Status`, `Case.AccountId`: Read.
+6. Under Object Settings → **Task** → field permissions:
+   - `Task.Subject`, `Task.Description`, `Task.WhatId`, `Task.Status`,
+     `Task.Priority`: Read + Edit.
+   - `Task.OwnerId`: Read.
+
+The equivalent XML is in
+[`salesforce/Case_Triage_Agent.permissionset-meta.xml`](../salesforce/Case_Triage_Agent.permissionset-meta.xml).
 
 ### 1d. Point the External Client App at the integration user
 
