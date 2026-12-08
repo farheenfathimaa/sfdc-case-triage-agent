@@ -184,7 +184,8 @@ It grants:
 - Read-only access to Accounts.
 - Read access to Cases, with field-level edit permission for `Case.Priority` only.
 - Read access to the Case fields listed in the metadata; the SOQL query also selects standard fields such as `CaseNumber`, `Origin`, `IsClosed`, `CreatedDate`, and `LastModifiedDate`, so verify field-level access in your org.
-- Create/edit access to Tasks, including `Task.WhatId`, `Task.Description`, `Task.Status`, and `Task.Priority`.
+- The **Access Activities** and **Edit Tasks** system permissions. Tasks and Events are activities, so Salesforce exposes no Task object-level Read/Create/Edit/Delete checkboxes; `Edit Tasks` is what allows the follow-up Task to be created, and it also permits deleting Tasks.
+- Field-level edit access for `Task.Subject`, `Task.Description`, `Task.WhatId`, `Task.Status`, and `Task.Priority`.
 
 It does **not** grant `ViewAllRecords` or `ModifyAllRecords`. The integration user can only see and update records that Salesforce sharing allows. If the poller or webhook cannot find a Case, check sharing rules, org-wide defaults, and the integration user's role.
 

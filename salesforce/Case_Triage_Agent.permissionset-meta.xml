@@ -6,6 +6,11 @@
 
     <!-- Required for the integration user to call the REST/SOQL API at all. -->
     <userPermissionsApiEnabled>true</userPermissionsApiEnabled>
+    <!-- Tasks are activities; Salesforce exposes no Task object CRUD permissions.
+         "Edit Tasks" grants create/edit/delete on Tasks and "Access Activities"
+         allows the user to see and create activities. -->
+    <userPermissionsActivitiesAccess>true</userPermissionsActivitiesAccess>
+    <userPermissionsEditTask>true</userPermissionsEditTask>
 
     <objectPermissions>
         <allowCreate>false</allowCreate>
@@ -24,16 +29,6 @@
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
         <object>Case</object>
-        <viewAllRecords>false</viewAllRecords>
-    </objectPermissions>
-
-    <objectPermissions>
-        <allowCreate>true</allowCreate>
-        <allowDelete>false</allowDelete>
-        <allowEdit>true</allowEdit>
-        <allowRead>true</allowRead>
-        <modifyAllRecords>false</modifyAllRecords>
-        <object>Task</object>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
 

@@ -88,7 +88,7 @@ Do **not** reuse the System Administrator you used for the first live run.
    - **User License:** `Salesforce Integration` if available; otherwise
      `Salesforce`.
    - **Profile:** `Minimum Access - API Only Integrations` if available;
-     otherwise `Standard User`.
+     otherwise `Minimum Access - Salesforce`; otherwise `Standard User`.
 3. Save, then set **Active** and confirm the user can log in only via API.
    - If `Salesforce Integration` / `Cloud Integration User` has no matching
      profile available in the org, use **User License: Salesforce** with
@@ -117,11 +117,20 @@ If deployment tests are not worth the wait, create it in Setup:
 
 1. Setup → **Permission Sets → New**.
 2. Label `Case Triage Agent`; API Name `Case_Triage_Agent`; Save.
-3. **System → System Permissions → Edit** → enable **API Enabled** → Save.
+3. **System → System Permissions → Edit** → enable:
+   - **API Enabled**
+   - **Access Activities**
+   - **Edit Tasks**
+
+   Save. Salesforce has no Task object-level Read/Create/Edit/Delete
+   checkboxes; Tasks and Events are activities. `Edit Tasks` is what lets the
+   app create the follow-up Task, and it also allows deleting Tasks. Salesforce
+   does not offer a create/edit-without-delete option for activities.
 4. **Apps → Object Settings** → select each object, click **Edit**, then set:
    - **Account:** Read only.
    - **Case:** Read + Edit (no Create, no Delete).
-   - **Task:** Read + Create + Edit (no Delete).
+   - **Task:** no object permissions section exists; use the system permissions
+     from step 3 instead.
 5. Still under Object Settings → **Case** → field permissions:
    - `Case.Priority`: Read + Edit.
    - `Case.Subject`, `Case.Description`, `Case.Status`, `Case.AccountId`: Read.
@@ -129,6 +138,8 @@ If deployment tests are not worth the wait, create it in Setup:
    - `Task.Subject`, `Task.Description`, `Task.WhatId`, `Task.Status`,
      `Task.Priority`: Read + Edit.
    - `Task.OwnerId`: Read.
+   - Some Task fields are already selected by default and cannot be changed;
+     that is normal.
 
 The equivalent XML is in
 [`salesforce/Case_Triage_Agent.permissionset-meta.xml`](../salesforce/Case_Triage_Agent.permissionset-meta.xml).
