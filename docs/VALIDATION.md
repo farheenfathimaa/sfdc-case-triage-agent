@@ -90,8 +90,26 @@ Do **not** reuse the System Administrator you used for the first live run.
    - **Profile:** `Minimum Access - API Only Integrations` if available;
      otherwise `Standard User`.
 3. Save, then set **Active** and confirm the user can log in only via API.
+   - If `Salesforce Integration` / `Cloud Integration User` has no matching
+     profile available in the org, use **User License: Salesforce** with
+     **Profile: Minimum Access - Salesforce** instead. The permission set grants
+     API Enabled and the needed object/field access.
 4. Setup → **Permission Sets → Case Triage Agent → Manage Assignments → Add
    Assignment** and assign the integration user.
+
+#### Give the integration user a Case to triage
+
+The seeded Cases are owned by the admin, and a restricted user may not be able
+to see them. Either:
+
+- Open one seeded Case in Salesforce → **Change Owner** to the integration
+  user, or
+- Add a sharing rule / manual share that gives the integration user read access
+  to one Case.
+
+Without this, `make check-salesforce` can return `0 case(s)` and the webhook can
+fail with `Case ... was not found`. Transferring ownership of one Case is enough
+for the validation run.
 
 #### Create the permission set manually
 
@@ -150,9 +168,16 @@ Keep the client-credentials configuration in a safe place so you can switch back
 
 ```bash
 mkdir -p secrets
-openssl genrsa -out secrets/server.key 2048
-openssl rsa -in secrets/server.key -pubout -out secrets/server.crt
+rm -f secrets/server.key secrets/server.crt
+openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 365 \
+  -keyout secrets/server.key -out secrets/server.crt \
+  -subj "/CN=sfdc-case-triage-agent"
+openssl x509 -in secrets/server.crt -noout -subject
 ```
+
+Salesforce's **Use digital signatures** upload expects an X.509 certificate.
+`openssl rsa -pubout` produces a bare public key, which Salesforce rejects. The
+command above creates a self-signed certificate and its private key.
 
 `secrets/` is git-ignored. Never commit `server.key`.
 

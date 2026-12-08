@@ -165,7 +165,7 @@ You need a Salesforce Developer Edition org and an OAuth integration. The app su
 
 - Create a Connected App with digital certificates enabled.
 - Set `SF_LOGIN_URL` to `https://login.salesforce.com` (or `https://test.salesforce.com` for a sandbox).
-- Upload the public certificate and note the consumer key.
+- Upload the self-signed X.509 certificate (`server.crt`), not a bare PEM public key; Salesforce rejects bare public keys. See [`docs/VALIDATION.md`](docs/VALIDATION.md#2-validate-the-jwt-bearer-flow) for the OpenSSL command.
 - Set `SF_CLIENT_ID` to the consumer key.
 - Set `SF_JWT_SUBJECT` to the integration user's username.
 - Set `SF_JWT_AUDIENCE` to the login URL (or leave it blank to use `SF_LOGIN_URL`).
