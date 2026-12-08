@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Awaitable, Callable
@@ -40,6 +41,10 @@ ACCOUNT_FIELDS = (
 )
 
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+# Salesforce record ids are 15 or 18 alphanumeric characters. An Id equality
+# filter with anything else fails the whole query with INVALID_QUERY_FILTER_OPERATOR.
+_SALESFORCE_ID_RE = re.compile(r"^[A-Za-z0-9]{15}(?:[A-Za-z0-9]{3})?$")
 
 
 def _soql_escape(value: str) -> str:
@@ -108,10 +113,18 @@ class SalesforceClient:
             return []
         safe_limit = max(1, min(int(limit), 10))
         escaped = _soql_escape(term)
+        # Description is a long text area and SOQL rejects LIKE filters on it
+        # (INVALID_FIELD: field 'Description' can not be filtered). Search only
+        # filterable fields. An Id equality filter is only valid for real ids.
+        clauses = [
+            f"Subject LIKE '%{escaped}%'",
+            f"CaseNumber LIKE '%{escaped}%'",
+        ]
+        if _SALESFORCE_ID_RE.fullmatch(term):
+            clauses.append(f"Id = '{escaped}'")
         soql = (
             f"SELECT {CASE_FIELDS} FROM Case WHERE "
-            f"(Subject LIKE '%{escaped}%' OR Description LIKE '%{escaped}%' "
-            f"OR CaseNumber LIKE '%{escaped}%' OR Id = '{escaped}') "
+            f"({' OR '.join(clauses)}) "
             f"ORDER BY CreatedDate DESC LIMIT {safe_limit}"
         )
         records = await self._query(soql)

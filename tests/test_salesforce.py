@@ -150,6 +150,22 @@ async def test_search_cases_escapes_soql(settings: Settings) -> None:
     soql = route.calls[0].request.url.params["q"]
     assert "O\\'Brien" in soql
     assert "LIMIT 3" in soql
+    # Description is a long text area; SOQL rejects LIKE filters on it.
+    assert "Description LIKE" not in soql
+    # Free text must not be used as an Id equality filter.
+    assert "Id =" not in soql
+
+
+@respx.mock
+async def test_search_cases_by_id_adds_id_clause(settings: Settings) -> None:
+    route = respx.get(QUERY_URL).mock(
+        return_value=httpx.Response(200, json={"records": [], "done": True})
+    )
+    async with httpx.AsyncClient() as http:
+        client = make_client(settings, http)
+        await client.search_cases("500kO000001OopXQAS", limit=3)
+    soql = route.calls[0].request.url.params["q"]
+    assert "Id = '500kO000001OopXQAS'" in soql
 
 
 async def test_search_cases_empty_query_makes_no_request(settings: Settings) -> None:
