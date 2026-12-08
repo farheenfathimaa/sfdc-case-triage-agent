@@ -234,9 +234,8 @@ Copy `.env.example` to `.env`. Everything is environment-driven; `.env` is git-i
 | `LLM_TIMEOUT_SECONDS` | `60` | LLM request timeout. |
 | `MAX_AGENT_STEPS` | `5` | Hard cap on agent tool turns. |
 | `GROQ_API_KEY` | empty | Read directly by LiteLLM for Groq. |
-| `GEMINI_API_KEY` | empty | Read directly by LiteLLM for Gemini. |
 
-For Gemini, set `MOCK_LLM=false`, `LLM_MODEL=gemini/<current-model-name>`, and `GEMINI_API_KEY=...`. Provider model names change, so check the provider's current model list before setting `LLM_MODEL`.
+Groq is the only LLM provider used and validated in this project: `MOCK_LLM=false`, `LLM_MODEL=groq/openai/gpt-oss-20b`, and `GROQ_API_KEY=...`. Groq model names change, so list the current models with the Groq models API before changing `LLM_MODEL`.
 
 ### Webhook, storage, polling, and observability
 
@@ -407,7 +406,7 @@ Set `MOCK_LLM=false` and a provider key for a live LLM; otherwise the determinis
 
 ## Live validation
 
-Client-credentials OAuth, read-only SOQL, the seed script, live Groq tool calling, the signed webhook, and the approval write path were run against a real Salesforce Developer/trial org on 2026-12-08. Identifiers and the org domain below are anonymized; see [`examples/`](examples/) for the raw JSON samples.
+Client-credentials OAuth, read-only SOQL, the seed script, live Groq tool calling, the signed webhook, and the approval write path were run against a real Salesforce Developer/trial org on 2026-12-08. **Groq (`groq/openai/gpt-oss-20b`) is the only LLM provider and model used for live validation.** Identifiers and the org domain below are anonymized; see [`examples/`](examples/) for the raw JSON samples.
 
 | Component | Status | Notes |
 | --- | --- | --- |
@@ -515,7 +514,7 @@ MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
 81 passed in 0.87s
 ```
 
-The tests use a fake Salesforce client, scripted LLM responses, and mocked HTTP transports. They do not call Salesforce, Groq, Gemini, or Jaeger. Covered areas include:
+The tests use a fake Salesforce client, scripted LLM responses, and mocked HTTP transports. They do not call Salesforce, Groq, or Jaeger. Covered areas include:
 
 - OAuth client credentials, JWT assertion creation, refresh, invalidation, and 401 retry.
 - Salesforce queries, SOQL escaping, retries, backoff, `Retry-After`, and API-error parsing.
@@ -541,6 +540,8 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 ├── Makefile
 ├── README.md
 ├── docker-compose.yml
+├── docs/
+│   └── VALIDATION.md     # steps to close the remaining validation gaps
 ├── examples/
 │   ├── README.md
 │   ├── approve-response.json
@@ -551,8 +552,10 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── salesforce/
-│   └── Case_Triage_Agent.permissionset-meta.xml
+│   ├── Case_Triage_Agent.permissionset-meta.xml
+│   └── package.xml
 ├── scripts/
+│   ├── build_permissionset_zip.sh
 │   ├── check_salesforce.py
 │   └── seed_cases.py
 ├── screenshots/
@@ -592,7 +595,7 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 
 | Capability | Mock / test mode | Live mode |
 | --- | --- | --- |
-| LLM | Deterministic keyword `MockLLM`; not a trained classifier | LiteLLM with Groq or Gemini free-tier key |
+| LLM | Deterministic keyword `MockLLM`; not a trained classifier | LiteLLM with a Groq key; `groq/openai/gpt-oss-20b` is the only provider/model used live |
 | Salesforce reads | Fake client in tests | Real REST/SOQL with OAuth |
 | Salesforce writes | Fake client records calls | `PATCH Case.Priority` and `POST Task` after approval |
 | Webhook | Real HMAC code exercised in tests | Real signed HTTP request |
@@ -603,14 +606,13 @@ The mock LLM uses keyword heuristics to choose a category and priority, then pro
 
 ## Limitations and not-tested items
 
-Live client-credentials OAuth, SOQL reads, the seed script, Groq tool calling, the signed webhook, and the approval write path were validated against a real org (see [Live validation](#live-validation)). The following are unvalidated, intentionally out of scope, or still carry risk:
+Live client-credentials OAuth, SOQL reads, the seed script, Groq tool calling, the signed webhook, and the approval write path were validated against a real org (see [Live validation](#live-validation)). The following are unvalidated, intentionally out of scope, or still carry risk. Step-by-step instructions for closing them are in [`docs/VALIDATION.md`](docs/VALIDATION.md).
 
 - **Permission set metadata was not deployed to the live org.** The live run used a System Administrator Run As user, so least-privilege behavior is designed but not proven in this org. Deploy and assign `Case_Triage_Agent.permissionset-meta.xml` before claiming least privilege.
 - **JWT bearer flow was not exercised live.** It is covered by unit tests only.
 - **SOQL polling was not exercised live.** It is disabled by default and only unit-tested.
 - **No live Jaeger/OTLP test.** Tracing is covered by tests that inspect span data; local runs used the console exporter.
 - **The full docker compose stack was not re-run with live credentials.** The rebuilt image was run directly with the live env: `/health` and a signed webhook triage both worked, but the compose network and Jaeger/OTLP path were not exercised.
-- **Gemini was not exercised live.** Groq tool calling was.
 - **CDC/Pub-Sub is not implemented.** Polling is the only built-in new-case trigger.
 - **The mock LLM is not a classifier.** It is a deterministic test double.
 - **`search_cases` cannot search `Description`.** Salesforce rejects SOQL filters on long text areas, so search covers subject, case number, and id only.
