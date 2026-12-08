@@ -64,7 +64,7 @@ The model can call exactly these four tools:
 
 | Tool | Writes to Salesforce? | Purpose |
 | --- | --- | --- |
-| `search_cases` | No | Search Cases by subject, description, case number, or id. |
+| `search_cases` | No | Search Cases by subject, case number, or id. `Description` is a long text area and cannot be filtered in SOQL, so it is not searched. |
 | `get_account_context` | No | Read the Case's Account details. |
 | `draft_reply` | No | Ask the LLM for a first-response draft; returns text only. |
 | `set_priority` | No | Record a local `Low` / `Medium` / `High` proposal for this run. |
@@ -143,6 +143,7 @@ The script only runs a `LIMIT 1` query and never writes to Salesforce.
 - `ModuleNotFoundError: No module named 'sfdc_triage'`: the virtual environment is not active, or the package was not installed. Run `source .venv/bin/activate` and `pip install -r requirements-dev.txt`, then start the app from that shell.
 - `invalid_grant: request not supported on this domain`: the client credentials flow is using `https://login.salesforce.com` or `https://test.salesforce.com`. Set `SF_LOGIN_URL` to your org's My Domain URL, such as `https://yourdomain.my.salesforce.com`.
 - `invalid_grant: no client credentials user enabled`: the External Client App does not have a Run As user, or client credentials is not enabled in both the app Settings and Policies. Set a Run As integration user in the Policies tab, enable client credentials in both places, and assign the `Case_Triage_Agent` permission set to that user.
+- `Enter a valid execution user for the OAuth client credentials flow`: the Run As value is not an exact, active Salesforce **Username** for this org. Copy it from the **Username** column in Setup → Users → Users (not the email or the person's name). The user must also be active and have API access.
 - `model_not_found` from Groq or another provider: the model in `LLM_MODEL` is unavailable to your key. List models with the provider API and update `LLM_MODEL`.
 - `make test` does not need Salesforce or LLM keys. It uses fakes and `MOCK_LLM`.
 
@@ -367,15 +368,122 @@ docker compose down -v
 
 With live Salesforce credentials configured:
 
-1. Start the stack with `docker compose up --build` (or run `make run`).
-2. Run `python scripts/seed_cases.py` and copy one of the printed Case ids.
-3. Send a signed webhook as shown in [Webhook contract](#webhook-contract).
-4. Open `http://localhost:8000/approvals?status=pending` and review the proposed category, priority, and reply draft.
-5. Call `POST /approve/{approval_id}`.
-6. Verify in Salesforce that the Case priority changed and a Task was created with the draft as its description.
-7. If using compose, open Jaeger at `http://localhost:16686` and inspect the triage and approval spans.
+```bash
+# 0. Verify OAuth and read-only SOQL access
+make check-salesforce
+
+# 1. Create 10 sample Cases
+.venv/bin/python scripts/seed_cases.py | tee /tmp/seed.out
+```
+
+Start the API in a separate terminal:
+
+```bash
+make run
+```
+
+Send a signed webhook for the first seeded Case, then approve the returned id:
+
+```bash
+CASE_ID=$(sed -nE 's/^Created Case ([A-Za-z0-9]+):.*/\1/p' /tmp/seed.out | head -n1)
+SECRET=$(grep '^WEBHOOK_HMAC_SECRET=' .env | cut -d= -f2- | tr -d '\r\n')
+BODY="{\"case_id\":\"$CASE_ID\"}"
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+
+RESP=$(curl -sS -X POST http://localhost:8000/webhook \
+  -H 'Content-Type: application/json' \
+  -H "X-Webhook-Signature: sha256=$SIG" \
+  --data "$BODY")
+echo "$RESP"
+
+APPROVAL_ID=$(printf '%s' "$RESP" | .venv/bin/python -c "import json,sys;print(json.load(sys.stdin)['approval_id'])")
+curl -s 'http://localhost:8000/approvals?status=pending'
+curl -s -X POST "http://localhost:8000/approve/$APPROVAL_ID"
+```
+
+Then verify in Salesforce that the Case priority changed and a Task was created with the draft as its description. If using compose, open Jaeger at `http://localhost:16686` and inspect the triage and approval spans.
 
 Set `MOCK_LLM=false` and a provider key for a live LLM; otherwise the deterministic mock produces the draft. The approval step is intentionally manual. Re-running the webhook creates a new pending proposal, not a new automatic write.
+
+## Live validation
+
+Client-credentials OAuth, read-only SOQL, the seed script, live Groq tool calling, the signed webhook, and the approval write path were run against a real Salesforce Developer/trial org on 2026-12-08. Identifiers and the org domain below are anonymized; see [`examples/`](examples/) for the raw JSON samples.
+
+| Component | Status | Notes |
+| --- | --- | --- |
+| OAuth client credentials (External Client App) | Validated live | My Domain token endpoint, Run As integration user |
+| SOQL reads (`query_cases`, `get_case`, `search_cases`) | Validated live | `search_cases` matches by subject, case number, and id |
+| Seed script | Validated live | Created 10 Cases; no Account existed, so `AccountId` was omitted |
+| Live LLM tool calling (Groq `openai/gpt-oss-20b`) | Validated live | Returned structured output and tool calls |
+| HMAC-signed `POST /webhook` | Validated live | Rejected an invalid case id; accepted the seeded id |
+| Approval write (`PATCH Case.Priority` + `POST Task`) | Validated live | Proposal moved `pending` → `applied`; Task id stored |
+| Permission set metadata | **Not deployed live** | Live run used a System Administrator Run As user |
+| JWT bearer flow | **Not exercised live** | Covered only by unit tests |
+| SOQL polling trigger | **Not exercised live** | Disabled by default |
+| OTLP/Jaeger trace export | **Not exercised live** | Console tracing used during local runs |
+| Docker compose runtime with live credentials | **Not re-run** | Image build and `/health` were validated earlier |
+
+### Sample outputs
+
+`make check-salesforce`:
+
+```text
+Login URL: https://your-org.my.salesforce.com
+Auth flow: client_credentials
+OAuth: OK (instance your-org.my.salesforce.com)
+SOQL: OK (10 case(s) returned)
+First case: 00001003
+```
+
+Seed script (abridged):
+
+```text
+No Account found; creating Cases without AccountId.
+Created Case 500000000000001AAA: Cannot log in after password reset
+Created Case 500000000000002AAA: Duplicate charge on invoice
+...
+Created 10 sample Cases.
+```
+
+Webhook response:
+
+```json
+{"run_id":"c09948e9-7cce-4b7a-afa8-d66cc52d0257","approval_id":"9808a3ac-fbe3-49ab-9ddd-784c80ec9497","status":"pending"}
+```
+
+Pending approval (abridged; full sample in [`examples/pending-approval.json`](examples/pending-approval.json)):
+
+```json
+{
+  "case_number": "00001004",
+  "status": "pending",
+  "result": {
+    "category": "billing",
+    "priority": "Medium",
+    "reply_draft": "Thank you for contacting us. I'm sorry to hear that you're seeing a duplicate charge..."
+  },
+  "tool_trace": [
+    {"step": 1, "tool": "search_cases", "arguments": {"limit": 5, "query": "duplicate charge on invoice"}, "ok": true, "error": null}
+  ]
+}
+```
+
+Approval response (abridged):
+
+```json
+{
+  "approval": {
+    "case_number": "00001004",
+    "status": "applied",
+    "applied_at": "2026-12-08T04:26:13.512376Z",
+    "salesforce_task_id": "00T000000000008AAA",
+    "error": null
+  },
+  "already_applied": false
+}
+```
+
+The first live run exposed two SOQL bugs (`Description LIKE` and a non-id `Id =` filter). Both are fixed, and the second run shows `search_cases` succeeding in the tool trace.
 
 ## Seed data
 
@@ -402,9 +510,9 @@ Verified result in this environment:
 ```text
 $ make test
 MOCK_LLM=true OTEL_ENABLED=false .venv/bin/python -m pytest -q
-........................................................................ [ 93%]
-.....                                                                    [100%]
-80 passed in 1.67s
+........................................................................ [ 88%]
+.........                                                                [100%]
+81 passed in 0.87s
 ```
 
 The tests use a fake Salesforce client, scripted LLM responses, and mocked HTTP transports. They do not call Salesforce, Groq, Gemini, or Jaeger. Covered areas include:
@@ -433,6 +541,12 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 ├── Makefile
 ├── README.md
 ├── docker-compose.yml
+├── examples/
+│   ├── README.md
+│   ├── approve-response.json
+│   ├── check-salesforce.txt
+│   ├── pending-approval.json
+│   └── webhook-response.json
 ├── pyproject.toml
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -441,6 +555,8 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 ├── scripts/
 │   ├── check_salesforce.py
 │   └── seed_cases.py
+├── screenshots/
+│   └── README.md        # requested screenshot list; drop images here
 ├── src/sfdc_triage/
 │   ├── agent.py          # bounded tool loop and structured result
 │   ├── app.py            # FastAPI webhook, approvals, health
@@ -461,6 +577,7 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
     ├── test_agent.py
     ├── test_api.py
     ├── test_auth.py
+    ├── test_config.py
     ├── test_hmac.py
     ├── test_logging.py
     ├── test_models.py
@@ -486,13 +603,17 @@ The mock LLM uses keyword heuristics to choose a category and priority, then pro
 
 ## Limitations and not-tested items
 
-This repository was built and tested without live Salesforce credentials or live LLM keys. Therefore:
+Live client-credentials OAuth, SOQL reads, the seed script, Groq tool calling, the signed webhook, and the approval write path were validated against a real org (see [Live validation](#live-validation)). The following are unvalidated, intentionally out of scope, or still carry risk:
 
-- **No live validation** of Salesforce OAuth, REST/SOQL calls, the seed script, or the permission set metadata.
-- **No live validation** of Groq or Gemini calls, including provider-specific tool-calling behavior.
-- **No end-to-end Jaeger test.** Tracing is covered by tests that inspect span data, and compose wiring is checked by configuration, not by a live trace export.
+- **Permission set metadata was not deployed to the live org.** The live run used a System Administrator Run As user, so least-privilege behavior is designed but not proven in this org. Deploy and assign `Case_Triage_Agent.permissionset-meta.xml` before claiming least privilege.
+- **JWT bearer flow was not exercised live.** It is covered by unit tests only.
+- **SOQL polling was not exercised live.** It is disabled by default and only unit-tested.
+- **No live Jaeger/OTLP test.** Tracing is covered by tests that inspect span data; local runs used the console exporter.
+- **Docker compose was not re-run with live credentials.** The image build and container `/health` were validated earlier.
+- **Gemini was not exercised live.** Groq tool calling was.
 - **CDC/Pub-Sub is not implemented.** Polling is the only built-in new-case trigger.
 - **The mock LLM is not a classifier.** It is a deterministic test double.
+- **`search_cases` cannot search `Description`.** Salesforce rejects SOQL filters on long text areas, so search covers subject, case number, and id only.
 - **SQLite is local and single-instance.** Do not run multiple app replicas against the same SQLite file expecting coordinated approval claiming without rethinking storage.
 - **Approval writes are not transactional across Salesforce.** If the priority update succeeds and Task creation fails, the Case has the new priority but no Task. The approval is marked `failed`, retries return 409, and manual cleanup is required. There is no compensating rollback.
 - **No authentication on `/approvals` or `/approve`.** Protect these endpoints before exposing the service.

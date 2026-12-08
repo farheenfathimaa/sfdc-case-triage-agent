@@ -1,0 +1,5 @@
+Login URL: https://your-org.my.salesforce.com
+Auth flow: client_credentials
+OAuth: OK (instance your-org.my.salesforce.com)
+SOQL: OK (10 case(s) returned)
+First case: 00001003

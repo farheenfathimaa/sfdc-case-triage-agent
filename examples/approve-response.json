@@ -1,0 +1,32 @@
+{
+  "approval": {
+    "id": "9808a3ac-fbe3-49ab-9ddd-784c80ec9497",
+    "run_id": "c09948e9-7cce-4b7a-afa8-d66cc52d0257",
+    "case_id": "500000000000004AAA",
+    "case_number": "00001004",
+    "status": "applied",
+    "result": {
+      "category": "billing",
+      "priority": "Medium",
+      "reply_draft": "Hi,\n\nThank you for contacting us. I'm sorry to hear that you're seeing a duplicate charge on your latest invoice. To investigate this issue, could you please provide the invoice number and the date of the invoice? If you have any screenshots or additional details, that would be helpful as well.\n\nOnce I have that information, I'll review the billing details for your account and get back to you with a resolution.\n\nThank you for your patience.\n\nBest regards,\nSalesforce Billing Support"
+    },
+    "tool_trace": [
+      {
+        "step": 1,
+        "tool": "search_cases",
+        "arguments": {
+          "limit": 5,
+          "query": "duplicate charge on invoice"
+        },
+        "ok": true,
+        "error": null
+      }
+    ],
+    "created_at": "2026-12-08T04:26:13.108779Z",
+    "updated_at": "2026-12-08T04:26:13.512376Z",
+    "applied_at": "2026-12-08T04:26:13.512376Z",
+    "salesforce_task_id": "00T000000000008AAA",
+    "error": null
+  },
+  "already_applied": false
+}
