@@ -565,7 +565,7 @@ CI (`.github/workflows/ci.yml`) runs on Python 3.11 with `MOCK_LLM=true`, checks
 │   ├── check_salesforce.py
 │   └── seed_cases.py
 ├── screenshots/
-│   └── README.md        # requested screenshot list; drop images here
+│   └── jaeger-trace.png  # live OTLP trace from a signed-webhook triage
 ├── src/sfdc_triage/
 │   ├── agent.py          # bounded tool loop and structured result
 │   ├── app.py            # FastAPI webhook, approvals, health

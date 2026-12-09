@@ -163,9 +163,9 @@ async def test_search_cases_by_id_adds_id_clause(settings: Settings) -> None:
     )
     async with httpx.AsyncClient() as http:
         client = make_client(settings, http)
-        await client.search_cases("500kO000001OopXQAS", limit=3)
+        await client.search_cases("500000000000001AAA", limit=3)
     soql = route.calls[0].request.url.params["q"]
-    assert "Id = '500kO000001OopXQAS'" in soql
+    assert "Id = '500000000000001AAA'" in soql
 
 
 async def test_search_cases_empty_query_makes_no_request(settings: Settings) -> None:

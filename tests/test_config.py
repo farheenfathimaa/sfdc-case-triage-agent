@@ -8,8 +8,8 @@ from sfdc_triage.config import Settings
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("flow-agility-4378.my.salesforce.com", "https://flow-agility-4378.my.salesforce.com"),
-        ("https://flow-agility-4378.my.salesforce.com/", "https://flow-agility-4378.my.salesforce.com"),
+        ("example-org.my.salesforce.com", "https://example-org.my.salesforce.com"),
+        ("https://example-org.my.salesforce.com/", "https://example-org.my.salesforce.com"),
         ("  https://login.salesforce.com  ", "https://login.salesforce.com"),
     ],
 )
